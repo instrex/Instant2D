@@ -23,7 +23,7 @@ public abstract class Scene : ICoroutineTarget {
     internal readonly List<Entity> _entities = new(128);
     RenderTarget2D _sceneTarget, _tempTarget;
     float _fixedTimestepProgress;
-    bool _isInitialized, _isCleanedUp;
+    bool _isInitialized, _isGraphicsInitialized, _isCleanedUp;
 
     readonly List<IRenderLayer> _renderLayers = new(12);
 
@@ -119,9 +119,9 @@ public abstract class Scene : ICoroutineTarget {
         entity.Name = name;
         entity.Scene = this;
 
-        // initialize transform state immediately so it doesnt flash
-        // for a single frame
-        entity.SetTransformState(entity.Transform.Data);
+            // initialize transform state immediately so it doesnt flash
+            // for a single frame
+            entity.SetTransformState(entity.Transform.Data);
 
         return entity;
     }
@@ -198,17 +198,15 @@ public abstract class Scene : ICoroutineTarget {
     #endregion
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void InternalUpdate(float timeDelta) {
+    public void InternalUpdate(float timeDelta) {
         // initialize the scene first
         // TODO: move initialiation into SceneManager instead?
         if (!_isInitialized) {
             _isInitialized = true;
 
             // create a camera if haven't already
-            if (Camera is null) {
-                Camera = CreateEntity("camera", Vector2.Zero)
-                    .AddComponent<CameraComponent>();
-            }
+            Camera ??= CreateEntity("camera", Vector2.Zero)
+                .AddComponent<CameraComponent>();
 
             Initialize();
 
@@ -217,6 +215,10 @@ public abstract class Scene : ICoroutineTarget {
                 InstantApp.Logger.Info("No RenderLayers were added, automatically added 'default'.");
                 AddLayer<EntityLayer>(0, "default");
             }
+        }
+            
+        if (IsVisible && !_isGraphicsInitialized) {
+            _isGraphicsInitialized = true;
 
             // initialize RTs for newly added layers
             ResizeRenderTargets(Resolution);
@@ -243,6 +245,11 @@ public abstract class Scene : ICoroutineTarget {
 
         // apply FixedUpdates
         var span = CollectionsMarshal.AsSpan(_entities);
+
+        // apply Updates
+        foreach (var entity in span) {
+            entity.UpdateComponents(timeDelta);
+        }
 
         if (fixedUpdateCount > 0) {
             for (var i = 0; i < span.Length; i++) {
@@ -273,11 +280,6 @@ public abstract class Scene : ICoroutineTarget {
 
             // tick FixedUpdate blocked coroutines
             if (shouldTickCoroutineEvents) Coroutine.TickSceneLoopBlockedCoroutines(SceneLoopEvent.FixedUpdate, this);
-        }
-
-        // apply Updates
-        foreach (var entity in span) {
-            entity.UpdateComponents(timeDelta);
         }
 
         if (IsActive) Update();

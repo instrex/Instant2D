@@ -591,14 +591,14 @@ namespace Instant2D.EC {
             }
 
             if (fixedUpdateCount > 0) {
-                // save previous state data first
+                // invoke the big callback
+                FixedUpdateGlobal(fixedUpdateCount, true);
+
+                // save previous state data
                 _lastTransformState = Transform.Data;
                 for (var i = 0; i < ChildrenCount; i++) {
                     this[i]._lastTransformState = this[i].Transform.Data;
                 }
-
-                // invoke the big callback
-                FixedUpdateGlobal(fixedUpdateCount, true);
 
                 // call the tick method when there are entity-blocked coroutines
                 //if (CoroutineManager._anyEntityBlockedCoroutines)
@@ -618,6 +618,12 @@ namespace Instant2D.EC {
             if (!_isActive)
                 return;
 
+            if (_lateUpdateComponents != null) {
+                foreach (var comp in CollectionsMarshal.AsSpan(_lateUpdateComponents)) {
+                    if (comp.IsActive) comp.LateUpdate(dt);
+                }
+            }
+
             // perform transform interpolation
             if (InterpolateTransform) {
                 var (lastPos, lastScale, lastRot) = _lastTransformState;
@@ -627,12 +633,6 @@ namespace Instant2D.EC {
                     VectorUtils.LerpAngle(lastRot, Transform.Rotation, AlphaFrameTime)
                 );
             } else TransformState = Transform.Data;
-
-            if (_lateUpdateComponents != null) {
-                foreach (var comp in CollectionsMarshal.AsSpan(_lateUpdateComponents)) {
-                    if (comp.IsActive) comp.LateUpdate(dt);
-                }
-            }
         }
 
         internal void ImmediateDestroy() {

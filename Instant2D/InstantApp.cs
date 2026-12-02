@@ -116,7 +116,6 @@ public abstract class InstantApp : Game {
     /// <item> <see cref="GraphicsManager"/> is required for any rendering done in the app. </item>
     /// <item> <see cref="KeyboardInput"/>, <see cref="MouseInput"/> for basic input processing; </item>
     /// <item> <see cref="CoroutineManager"/> for yieldable, continuous functions, scheduling timers and more; </item>
-    /// <item> <see cref="AudioManager"/> for handling sounds and music in streaming/immediate modes; </item>
     /// </list>
     /// </summary>
     protected void AddDefaultModules() {

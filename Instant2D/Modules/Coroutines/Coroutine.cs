@@ -205,14 +205,17 @@ public partial class Coroutine(ICoroutineTarget target = default) {
 
         var buffer = ListPool<Coroutine>.Rent();
         buffer.AddRange(list);
-        list.Clear();
+        // list.Clear();
 
         // iterate and tick all coroutines
         for (var i = 0; i < buffer.Count; i++) {
             var coroutine = buffer[i];
-            if (coroutine.CurrentAwaitable is WaitForSceneEvent) {
+            if (coroutine.CurrentAwaitable is WaitForSceneEvent { Scene: var awaitScene } && awaitScene == scene) {
                 coroutine.CurrentAwaitable = null;
                 coroutine.Tick();
+
+                // clear coroutine block
+                list.Remove(coroutine);
             }
         }
 
