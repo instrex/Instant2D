@@ -21,7 +21,7 @@ public partial interface ICollisionShape {
         /// <param name="b"></param>
         /// <param name="normal"></param>
         /// <param name="penetrationVector"></param>
-        /// <returns></returns>
+        /// <returns> Whether or not intersection occured. </returns>
         public static bool ToAABB(Box a, Box b, out Vector2 normal, out Vector2 penetrationVector) {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             static RectangleF MinkowskiDifference(Box first, Box second) {
